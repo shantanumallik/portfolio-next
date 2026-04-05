@@ -1,40 +1,27 @@
 "use client";
-import { useState, useEffect, FormEvent } from "react";
-
-function generateCaptcha() {
-  const a = Math.floor(Math.random() * 8) + 2;
-  const b = Math.floor(Math.random() * 8) + 1;
-  return { a, b, answer: a + b, question: `${a} + ${b}` };
-}
+import { useState, FormEvent } from "react";
+import Script from "next/script";
 
 export default function ContactPage() {
-  const [captcha, setCaptcha] = useState({ a: 3, b: 7, answer: 10, question: "3 + 7" });
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [errorMsg, setErrorMsg] = useState("");
   const [formStart] = useState(() => Date.now());
-
-  useEffect(() => { setCaptcha(generateCaptcha()); }, []);
+  const siteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY ?? "";
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setStatus("sending");
     setErrorMsg("");
 
-    const fd = new FormData(e.currentTarget);
-    const captchaVal = parseInt(fd.get("captcha_answer") as string, 10);
-
-    if (captchaVal !== captcha.answer) {
-      setErrorMsg("Captcha answer is incorrect. Please try again.");
-      setCaptcha(generateCaptcha());
-      setStatus("error");
-      return;
-    }
-
     const elapsed = (Date.now() - formStart) / 1000;
     if (elapsed < 3) {
-      setStatus("sent"); // silent reject for bots
+      setStatus("sent");
       return;
     }
+
+    const fd = new FormData(e.currentTarget);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const recaptchaToken: string = siteKey && (window as any).grecaptcha ? (window as any).grecaptcha.getResponse() : "";
 
     const res = await fetch("/api/contact", {
       method: "POST",
@@ -44,6 +31,7 @@ export default function ContactPage() {
         email: fd.get("email"),
         subject: fd.get("subject"),
         message: fd.get("message"),
+        recaptchaToken,
       }),
     });
 
@@ -51,6 +39,8 @@ export default function ContactPage() {
       setStatus("sent");
     } else {
       const data = await res.json().catch(() => ({}));
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      if (siteKey && (window as any).grecaptcha) (window as any).grecaptcha.reset();
       setErrorMsg(data.error || "Something went wrong. Please try again.");
       setStatus("error");
     }
@@ -58,6 +48,8 @@ export default function ContactPage() {
 
   return (
     <>
+      {siteKey && <Script src="https://www.google.com/recaptcha/api.js" strategy="lazyOnload" />}
+
       <div className="py-24 px-6 border-b" style={{ borderColor: "rgba(255,255,255,0.06)" }}>
         <div className="max-w-4xl mx-auto">
           <p className="text-xs font-semibold tracking-widest text-[#5e9bff] mb-4 uppercase">Get In Touch</p>
@@ -111,13 +103,9 @@ export default function ContactPage() {
                   className="w-full rounded-lg px-4 py-3 text-sm text-[#f5f5f7] border outline-none focus:border-[#5e9bff] transition-colors resize-none"
                   style={{ background: "#0a0a0a", borderColor: "rgba(255,255,255,0.12)" }} />
               </div>
-              <div className="grid gap-1.5">
-                <label className="text-sm text-[#a1a1a6]">
-                  Quick check: what is <strong className="text-[#f5f5f7]">{captcha.question}</strong>? <span className="text-[#5e9bff]">*</span>
-                </label>
-                <input name="captcha_answer" type="number" required placeholder="Answer" style={{ maxWidth: 120, background: "#0a0a0a", borderColor: "rgba(255,255,255,0.12)" }}
-                  className="rounded-lg px-4 py-3 text-sm text-[#f5f5f7] border outline-none focus:border-[#5e9bff] transition-colors" />
-              </div>
+              {siteKey && (
+                <div className="g-recaptcha" data-sitekey={siteKey} data-theme="dark" />
+              )}
               <button type="submit" disabled={status === "sending"}
                 className="w-full py-3.5 rounded-full font-medium text-sm bg-[#5e9bff] text-black hover:bg-[#7ab0ff] transition-colors disabled:opacity-50">
                 {status === "sending" ? "Sending…" : "Send Message →"}
@@ -129,3 +117,4 @@ export default function ContactPage() {
     </>
   );
 }
+
