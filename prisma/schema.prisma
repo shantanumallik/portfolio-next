@@ -1,0 +1,89 @@
+// This is your Prisma schema file — matches the existing Neon Postgres DB
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model About {
+  id          Int      @id @default(autoincrement())
+  heroRole    String   @default("Software Systems Engineer & PV Engineer.") @map("hero_role") @db.VarChar(150)
+  heroTagline String   @default("Engineering Intelligence. Automating the Future.") @map("hero_tagline") @db.VarChar(120)
+  heroSubtitle String  @default("SVT/PV Engineer at Ciena") @map("hero_subtitle") @db.VarChar(200)
+  bio         String   @default("")
+  location    String   @default("") @db.VarChar(100)
+  email       String   @default("") @db.VarChar(120)
+  linkedinUrl String   @default("") @map("linkedin_url") @db.VarChar(255)
+  githubUrl   String   @default("") @map("github_url") @db.VarChar(255)
+  resumeUrl   String   @default("") @map("resume_url") @db.VarChar(255)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@map("about")
+}
+
+model Skill {
+  id          Int     @id @default(autoincrement())
+  name        String  @db.VarChar(100)
+  category    String  @db.VarChar(50)
+  proficiency Int     @default(90)
+  icon        String  @default("code") @db.VarChar(50)
+  order       Int     @default(0)
+  isFeatured  Boolean @default(false) @map("is_featured")
+
+  @@map("skills")
+}
+
+model Project {
+  id          Int      @id @default(autoincrement())
+  title       String   @db.VarChar(150)
+  tagline     String   @default("") @db.VarChar(200)
+  description String
+  techStack   String   @default("") @map("tech_stack") @db.VarChar(300)
+  githubUrl   String   @default("") @map("github_url") @db.VarChar(255)
+  demoUrl     String   @default("") @map("demo_url") @db.VarChar(255)
+  imageUrl    String   @default("") @map("image_url") @db.VarChar(255)
+  isFeatured  Boolean  @default(false) @map("is_featured")
+  order       Int      @default(0)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@map("projects")
+}
+
+model Experience {
+  id           Int    @id @default(autoincrement())
+  company      String @db.VarChar(150)
+  role         String @db.VarChar(150)
+  startDate    String @map("start_date") @db.VarChar(20)
+  endDate      String @default("Present") @map("end_date") @db.VarChar(20)
+  description  String
+  technologies String @default("") @db.VarChar(300)
+  order        Int    @default(0)
+
+  @@map("experience")
+}
+
+model ContactMessage {
+  id         Int      @id @default(autoincrement())
+  name       String   @db.VarChar(120)
+  email      String   @db.VarChar(120)
+  subject    String   @default("") @db.VarChar(200)
+  message    String
+  isRead     Boolean  @default(false) @map("is_read")
+  receivedAt DateTime @default(now()) @map("received_at")
+
+  @@map("contact_messages")
+}
+
+model BeyondCard {
+  id          Int    @id @default(autoincrement())
+  icon        String @default("🌍") @db.VarChar(10)
+  title       String @db.VarChar(100)
+  description String
+  order       Int    @default(0)
+
+  @@map("beyond_cards")
+}
